@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tra đơn giao hàng – Đông Phú Quốc</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Segoe UI",sans-serif;background:#f6f1ec;color:#1a1410}
+.dau{background:#141110;color:#fff;padding:14px 16px;border-bottom:4px solid #AD3C10}.dau b{font-size:18px;letter-spacing:.5px}.dau small{display:block;opacity:.8;margin-top:2px}
+.the{background:#fff;margin:14px;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{margin:0 0 8px;font-size:18px}.mut{color:#6b625b;font-size:14px}
+input{width:100%;font-size:28px;letter-spacing:10px;text-align:center;padding:12px;border:2px solid #cbbfb5;border-radius:10px;margin:10px 0}
+button{width:100%;font-size:18px;padding:13px;border:0;border-radius:10px;background:#AD3C10;color:#fff;font-weight:bold}button:disabled{opacity:.6}
+label.nho{display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0 12px}label.nho input{width:auto;margin:0}
+.loi{color:#b3261e;font-weight:bold;min-height:20px}
+.dong{padding:10px 0;border-bottom:1px dashed #ddd}.dong:last-child{border:0}.nhan{font-size:13px;color:#6b625b}.gt{font-size:20px;font-weight:bold;margin-top:2px;word-break:break-word}
+.nut{display:inline-block;margin:8px 8px 0 0;padding:10px 14px;border-radius:9px;background:#1f7a3a;color:#fff;text-decoration:none;font-weight:bold;font-size:16px}.nut.z{background:#0068ff}.nut.b{background:#555}
+.cod{font-size:30px;color:#AD3C10}.ok0{font-size:22px;color:#1f7a3a}
+.chan{text-align:center;font-size:13px;color:#6b625b;margin:18px}
+</style>
+</head>
+<body>
+<div class="dau"><b>ĐÔNG PHÚ QUỐC</b><small>Tra đơn giao hàng – dành cho đơn vị vận chuyển</small></div>
+<div id="man"></div>
+<div class="chan">Cần hỗ trợ: tổng đài <b>1900.633.138</b><br>Thông tin khách chỉ dùng để giao hàng, không chia sẻ cho người khác.</div>
+<script>
+/* Trang tĩnh trên GitHub Pages; máy chủ là dự án Apps Script "Tra đơn giao hàng ĐPQ" (doPost). Gọi không kèm cookie
+   nên không vướng tài khoản Google đang đăng nhập trên điện thoại. */
+var API = 'https://script.google.com/macros/s/AKfycbz37dbD5BlfRCGZARsD-7EVnAki6zq5UKcjrwz48FvjKz6uSlQoYHB0GB7O6yHANMTs/exec';
+var G = (new URLSearchParams(location.search).get('g') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function docPin(){ try { return localStorage.getItem('dpqTraPin') || ''; } catch (e) { return ''; } }
+function ghiPin(v){ try { if (v) localStorage.setItem('dpqTraPin', v); else localStorage.removeItem('dpqTraPin'); } catch (e) {} }
+function tien(n){ return Math.round(+n || 0).toLocaleString('vi-VN') + 'đ'; }
+
+function goi(d){
+  var dung = new AbortController(), hen = setTimeout(function(){ dung.abort(); }, 40000);
+  return fetch(API, { method: 'POST', body: JSON.stringify(d), credentials: 'omit', redirect: 'follow', signal: dung.signal })
+    .then(function(r){ if (!r.ok) throw new Error('Máy chủ báo mã ' + r.status + '. Thử lại.'); return r.json(); })
+    .then(function(j){ if (!j.ok) throw new Error(j.loi || 'Không tra được.'); return j; })
+    .catch(function(e){ if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.'); throw e; })
+    .finally(function(){ clearTimeout(hen); });
+}
+
+function manPin(loi){
+  if (!G) { el('man').innerHTML = '<div class="the"><h2>Chưa có mã đơn</h2><p class="mut">Hãy quét mã QR “ĐVVC QUÉT MÃ” trên phiếu dán thùng bằng camera điện thoại hoặc Zalo.</p></div>'; return; }
+  el('man').innerHTML = '<div class="the"><h2>Nhập PIN của đơn vị vận chuyển</h2>' +
+    '<p class="mut">PIN 4 số do Đông Phú Quốc cấp riêng cho đơn vị của bạn.</p>' +
+    '<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">' +
+    '<label class="nho"><input id="nho" type="checkbox" checked> Nhớ PIN trên điện thoại này</label>' +
+    '<button id="xem">Xem thông tin giao hàng</button><p class="loi" id="loi">' + esc(loi || '') + '</p></div>';
+  el('xem').onclick = function(){ xem(el('pin').value, el('nho').checked); };
+  el('pin').onkeydown = function(ev){ if (ev.key === 'Enter') el('xem').click(); };
+  el('pin').oninput = function(){ if (this.value.replace(/\D/g, '').length === 4) el('xem').click(); };
+  el('pin').focus();
+}
+
+function xem(pin, nho){
+  pin = String(pin || '').replace(/\D/g, '');
+  if (pin.length !== 4) { if (el('loi')) el('loi').textContent = 'PIN gồm đúng 4 chữ số.'; return; }
+  var nut = el('xem'); if (nut) { nut.disabled = true; nut.textContent = 'Đang tra…'; }
+  goi({ g: G, pin: pin }).then(function(r){
+    if (nho) ghiPin(pin);
+    manKetQua(r);
+  }).catch(function(e){
+    if (/PIN|khoá|Nhập sai/.test(e.message)) ghiPin('');
+    manPin(e.message);
+  });
+}
+
+function manKetQua(r){
+  var so = String(r.sdt || '').replace(/[^\d+]/g, ' ').trim().split(/\s+/).filter(function(x){ return x.replace(/\D/g, '').length >= 8; });
+  var nutSo = so.map(function(s){
+    var d = s.replace(/\D/g, '');
+    return '<a class="nut" href="tel:' + d + '">📞 Gọi ' + esc(d) + '</a><a class="nut z" href="https://zalo.me/' + d + '">Zalo</a>';
+  }).join('<br>');
+  var ban = r.dc ? '<a class="nut b" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.dc) + '">🗺 Mở bản đồ</a>' : '';
+  el('man').innerHTML = '<div class="the"><p class="mut">Đơn <b>' + esc(r.don) + '</b>' + (r.ngay ? ' · gửi ' + esc(String(r.ngay).split('-').reverse().join('/')) : '') + ' · tra bởi <b>' + esc(r.dv) + '</b></p>' +
+    '<div class="dong"><div class="nhan">Người nhận</div><div class="gt">' + esc(r.ten || '—') + '</div></div>' +
+    '<div class="dong"><div class="nhan">Số điện thoại</div><div class="gt">' + esc(r.sdt || '—') + '</div>' + nutSo + '</div>' +
+    '<div class="dong"><div class="nhan">Địa chỉ giao</div><div class="gt">' + esc(r.dc || '—') + '</div>' + ban + '</div>' +
+    '<div class="dong"><div class="nhan">Thu hộ (COD)</div>' + (r.cod > 0 ? '<div class="gt cod">' + tien(r.cod) + '</div>' : '<div class="gt ok0">0đ – khách đã thanh toán đủ</div>') + '</div>' +
+    (r.gc ? '<div class="dong"><div class="nhan">Ghi chú</div><div class="gt" style="font-size:17px">' + esc(r.gc) + '</div></div>' : '') +
+    '</div><div class="the" style="text-align:center"><a href="#" id="doi" class="mut">Đổi PIN / đăng xuất trên máy này</a></div>';
+  el('doi').onclick = function(ev){ ev.preventDefault(); ghiPin(''); manPin(); };
+}
+
+(function(){ var p = docPin(); if (G && p) { el('man').innerHTML = '<div class="the"><p class="mut">Đang tra đơn…</p></div>'; xem(p, true); } else manPin(); })();
+</script>
+</body>
+</html>
